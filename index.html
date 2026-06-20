@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MRT PROJECT | HERO NV07</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@300;400;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ── RWD rem 格線 ── */
+html { font-size: 16px; }
+@media (max-width: 1920px) { html { font-size: 0.833333vw; } }
+@media (max-width: 1440px) { html { font-size: 1.111111vw; } }
+@media (max-width: 1024px) { html { font-size: 1.5625vw; } }
+@media (max-width: 640px)  { html { font-size: 4.444444vw; } }
+
+:root {
+  --void:    #040810;
+  --navy:    #0A1428;
+  --g:       #00C4A7;   /* MRT green accent */
+  --r:       #E8453C;   /* Tamsui-Xinyi red */
+  --o:       #F5A623;   /* Zhonghe orange */
+  --b:       #4A9FE0;   /* Bannan blue */
+  --br:      #C49A6C;   /* Wenhu brown */
+  --hi:      #C8DCF0;
+  --mid:     rgba(180,215,245,.46);
+  --lo:      rgba(150,190,225,.22);
+  --fn-d:    'Bebas Neue', sans-serif;
+  --fn-zh:   'Noto Sans TC', sans-serif;
+  --fn-m:    'Space Mono', monospace;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:100%; height:100%; background:var(--void); overflow:hidden; cursor:none; }
+
+.stage  { position:relative; width:100%; height:100dvh; overflow:hidden; }
+.camera { position:absolute; inset:-5%; width:110%; height:110%; will-change:transform; }
+
+video.media {
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; object-position:center;
+}
+.overlay {
+  position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(
+    140deg,
+    rgba(4,8,16,.80) 0%,
+    rgba(10,20,40,.28) 44%,
+    rgba(4,8,16,.62) 100%
+  );
+}
+
+/* Stars — box-shadow set by initStars() */
+.stars { position:absolute; inset:0; pointer-events:none; z-index:2; width:1px; height:1px; }
+
+/* Metro canvas */
+.metro-wrap {
+  position:absolute;
+  right:3.5vw; top:50%; transform:translateY(-50%);
+  z-index:4; pointer-events:none; opacity:0;
+  filter:
+    drop-shadow(0 0 18px rgba(0,196,167,.20))
+    drop-shadow(0 0 60px rgba(0,196,167,.08));
+}
+#metro-canvas { display:block; }
+
+/* Scanline */
+.scanline {
+  position:absolute; left:0; right:0; height:2px;
+  background:linear-gradient(90deg, transparent 0%, rgba(0,196,167,.18) 40%, rgba(0,196,167,.18) 60%, transparent 100%);
+  z-index:5; pointer-events:none;
+  animation:scan 9s linear infinite; opacity:0.6;
+}
+@keyframes scan { 0% { top:-2px; } 100% { top:100%; } }
+
+/* Grain */
+.grain {
+  position:fixed; inset:-3%; width:106%; height:106%;
+  pointer-events:none; z-index:99; opacity:.016;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain .45s steps(2) infinite;
+}
+@keyframes grain {
+  0%,100% { transform:translate3d(0,0,0); }
+  33%      { transform:translate3d(-2%,1%,0); }
+  66%      { transform:translate3d(1%,-1.5%,0); }
+}
+
+/* ── Nav ── */
+nav.topbar {
+  position:absolute; top:0; left:0; right:0;
+  z-index:10; padding:2.0rem 3.6rem;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.brand {
+  font-family:var(--fn-m); font-size:.60rem; font-weight:400;
+  letter-spacing:.20em; text-transform:uppercase; color:var(--mid);
+}
+.nav-r { display:flex; align-items:center; gap:1.8rem; }
+
+/* 5-line badges */
+.line-badges { display:flex; gap:.36rem; align-items:center; }
+.lb { width:20px; height:3px; border-radius:2px; opacity:.85; }
+
+/* Live pulse */
+.live-tag {
+  display:flex; align-items:center; gap:.45rem;
+  font-family:var(--fn-m); font-size:.56rem; font-weight:700;
+  letter-spacing:.16em; color:var(--g);
+}
+.live-tag::before {
+  content:''; display:block; width:5px; height:5px; border-radius:50%;
+  background:var(--g); box-shadow:0 0 7px var(--g);
+  animation:pulse 1.8s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity:1; transform:scale(1); }
+  50%      { opacity:.35; transform:scale(.7); }
+}
+
+.edition {
+  font-family:var(--fn-m); font-size:.56rem; font-weight:400;
+  letter-spacing:.14em; text-transform:uppercase; color:var(--lo);
+}
+button.vid-btn {
+  font-family:var(--fn-m); font-size:.58rem; font-weight:400;
+  letter-spacing:.12em; text-transform:uppercase;
+  color:var(--mid);
+  background:rgba(0,196,167,.06);
+  border:1px solid rgba(0,196,167,.20);
+  padding:.40em 1.10em; border-radius:2px; cursor:none;
+  transition:background .22s, border-color .22s;
+}
+button.vid-btn:hover { background:rgba(0,196,167,.13); border-color:rgba(0,196,167,.45); }
+button.vid-btn:focus-visible { outline:2px solid var(--g); outline-offset:3px; }
+
+/* ── Content ── */
+.content {
+  position:absolute; left:5.5vw; bottom:9vh;
+  z-index:10; max-width:52vw;
+}
+.phase-tag {
+  display:flex; align-items:center; gap:.85rem;
+  font-family:var(--fn-m); font-size:.58rem; font-weight:400;
+  letter-spacing:.22em; text-transform:uppercase;
+  color:var(--g); margin-bottom:1.6rem;
+}
+.phase-tag::before {
+  content:''; display:block; width:26px; height:1px;
+  background:linear-gradient(90deg, var(--g), transparent);
+}
+
+/* Title — clipPath wipe */
+.tline-wrap { overflow:hidden; line-height:.86; }
+.tl-1 {
+  display:block; font-family:var(--fn-d);
+  font-size:clamp(3.2rem, 8.5vw, 10rem);
+  color:var(--hi); letter-spacing:.05em;
+  clip-path:inset(0 100% 0 0);
+}
+.tl-2 {
+  display:block; font-family:var(--fn-zh); font-weight:900;
+  font-size:clamp(2.6rem, 6.8vw, 9rem);
+  color:var(--g); letter-spacing:.12em;
+  clip-path:inset(0 100% 0 0);
+  padding-top:.06em;
+}
+.tl-3 {
+  display:block; font-family:var(--fn-d);
+  font-size:clamp(2.8rem, 7.5vw, 9.5rem);
+  color:var(--hi); letter-spacing:.05em;
+  clip-path:inset(0 100% 0 0);
+}
+
+.rule {
+  width:0; height:1px; margin:1.8rem 0 1.5rem;
+  background:linear-gradient(90deg, var(--g) 0%, rgba(0,196,167,0) 100%);
+}
+.tagline {
+  font-family:var(--fn-zh); font-size:clamp(.76rem,1.15vw,.92rem);
+  font-weight:300; color:var(--mid); letter-spacing:.07em;
+  line-height:1.70; margin-bottom:2.4rem;
+}
+
+.cta-wrap { display:flex; gap:1.2rem; align-items:center; }
+button.cta-main {
+  font-family:var(--fn-m); font-size:.65rem; font-weight:700;
+  letter-spacing:.14em; text-transform:uppercase;
+  color:var(--void); background:var(--g);
+  border:none; padding:.86em 2.2em; border-radius:2px; cursor:none;
+  transition:background .22s, transform .15s;
+}
+button.cta-main:hover { background:#00DFC0; transform:translateY(-1px); }
+button.cta-main:focus-visible { outline:2px solid var(--g); outline-offset:3px; }
+button.cta-ghost {
+  font-family:var(--fn-m); font-size:.60rem; font-weight:400;
+  letter-spacing:.14em; text-transform:uppercase;
+  color:var(--mid); background:none;
+  border:1px solid rgba(180,210,240,.18);
+  padding:.78em 1.8em; border-radius:2px; cursor:none;
+  transition:border-color .2s, color .2s;
+}
+button.cta-ghost:hover { border-color:rgba(180,210,240,.46); color:var(--hi); }
+button.cta-ghost:focus-visible { outline:2px solid var(--g); outline-offset:3px; }
+
+/* ── Cursor ── */
+.cur-dot {
+  position:fixed; width:4px; height:4px; border-radius:50%;
+  background:var(--g); pointer-events:none; z-index:9999;
+  transform:translate(-50%,-50%); mix-blend-mode:screen;
+}
+.cur-ring {
+  position:fixed; width:24px; height:24px; border-radius:50%;
+  border:1px solid rgba(0,196,167,.45); pointer-events:none; z-index:9998;
+  transform:translate(-50%,-50%);
+}
+
+/* ── RWD ── */
+@media (max-width:1024px) {
+  .metro-wrap { right:1.5vw; }
+  #metro-canvas { width:270px !important; height:270px !important; }
+  .line-badges, .edition { display:none; }
+}
+@media (max-width:760px) {
+  nav.topbar  { padding:1.5rem 1.8rem; }
+  .content    { left:1.8rem; bottom:6vh; max-width:90vw; }
+  .metro-wrap { display:none; }
+  .cur-dot, .cur-ring { display:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .grain, .scanline { animation:none; }
+}
+</style>
+</head>
+<body>
+<div class="cur-dot" aria-hidden="true"></div>
+<div class="cur-ring" aria-hidden="true"></div>
+
+<main class="stage">
+  <div class="camera">
+    <video class="media" id="hero-vid"
+      src="https://i.urusai.cc/RT3rp.mp4"
+      autoplay muted loop playsinline
+      aria-label="背景影片 — 捷運場景">
+    </video>
+    <div class="overlay" aria-hidden="true"></div>
+  </div>
+
+  <div class="stars" aria-hidden="true"></div>
+  <div class="scanline" aria-hidden="true"></div>
+
+  <!-- Metro route map canvas -->
+  <div class="metro-wrap" aria-hidden="true">
+    <canvas id="metro-canvas" style="width:360px;height:360px;"></canvas>
+  </div>
+
+  <!-- Nav -->
+  <nav class="topbar" aria-label="頁面導覽">
+    <span class="brand">MRT Project Management</span>
+    <div class="nav-r">
+      <div class="line-badges" aria-hidden="true">
+        <div class="lb" style="background:#E8453C;" title="淡水信義線"></div>
+        <div class="lb" style="background:#00C4A7;" title="松山新店線"></div>
+        <div class="lb" style="background:#F5A623;" title="中和新蘆線"></div>
+        <div class="lb" style="background:#4A9FE0;" title="板南線"></div>
+        <div class="lb" style="background:#C49A6C;" title="文湖線"></div>
+      </div>
+      <span class="edition">工程進度 · NV07</span>
+      <span class="live-tag">LIVE</span>
+      <button class="vid-btn" id="vid-btn" type="button"
+        aria-label="暫停影片" aria-pressed="true">Pause</button>
+    </div>
+  </nav>
+
+  <!-- Content -->
+  <section class="content" aria-labelledby="hero-title">
+    <div class="phase-tag" aria-hidden="true">捷運工程 · 專案管控</div>
+    <div class="title" id="hero-title" role="heading" aria-level="1"
+         aria-label="MRT 工程專案 Dashboard">
+      <div class="tline-wrap"><span class="tl-2">工程專案</span></div>
+      <div class="tline-wrap"><span class="tl-3">DASHBOARD</span></div>
+    </div>
+    <div class="rule" aria-hidden="true"></div>
+    <p class="tagline">
+      整合進度管理、品質稽核與風險管控，<br>
+      提供工程管理層即時全面的決策支援。
+    </p>
+    <div class="cta-wrap">
+      <button class="cta-main" type="button">專案進度總覽</button>
+      <button class="cta-ghost" type="button">工程資訊</button>
+    </div>
+  </section>
+
+  <div class="grain" aria-hidden="true"></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var video        = document.getElementById('hero-vid');
+  var btn          = document.getElementById('vid-btn');
+  var pausedByUser = false;
+  var reduced      = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var finePtr      = window.matchMedia('(pointer: fine)').matches;
+  var anims        = [];
+
+  /* ── Custom cursor ── */
+  if (finePtr) {
+    var dot  = document.querySelector('.cur-dot');
+    var ring = document.querySelector('.cur-ring');
+    document.addEventListener('mousemove', function (e) {
+      gsap.set(dot,  { x: e.clientX, y: e.clientY });
+      gsap.to(ring,  { x: e.clientX, y: e.clientY, duration: .18, ease: 'power2.out' });
+    });
+  }
+
+  /* ── Video ── */
+  function playVideo() { if (!pausedByUser) video.play().catch(function () {}); }
+  video.muted = true;
+  playVideo();
+  video.addEventListener('loadedmetadata', playVideo, { once: true });
+  btn.addEventListener('click', function () {
+    if (video.paused) {
+      pausedByUser = false;
+      video.play().catch(function () {});
+      anims.forEach(function (a) { if (a.resume) a.resume(); });
+      btn.textContent = 'Pause';
+      btn.setAttribute('aria-label', '暫停影片');
+      btn.setAttribute('aria-pressed', 'true');
+    } else {
+      pausedByUser = true;
+      video.pause();
+      anims.forEach(function (a) { if (a.pause) a.pause(); });
+      btn.textContent = 'Play';
+      btn.setAttribute('aria-label', '播放影片');
+      btn.setAttribute('aria-pressed', 'false');
+    }
+  });
+
+  /* ── Stars: seeded LCG (NV01+ standard) ── */
+  function initStars(n) {
+    var seed = 4837;
+    function rng() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    var shadows = [];
+    for (var i = 0; i < n; i++) {
+      var x  = Math.floor(rng() * 1920);
+      var y  = Math.floor(rng() * 900);
+      var op = (rng() * 0.28 + 0.10).toFixed(2);
+      var sz = rng() > 0.80 ? '1px' : '0px';
+      shadows.push(x + 'px ' + y + 'px 0 ' + sz + ' rgba(160,210,245,' + op + ')');
+    }
+    var el = document.querySelector('.stars');
+    if (el) el.style.boxShadow = shadows.join(',');
+  }
+  initStars(75);
+
+  /* ── Metro Canvas — Pure JS / Canvas 2D, zero external deps ── */
+  initMetro();
+
+  /* ── GSAP initial states ── */
+  gsap.set(['.tl-2', '.tl-3'], { clipPath: 'inset(0 100% 0 0)' });
+  gsap.set('.phase-tag', { opacity: 0, y: 10 });
+  gsap.set(['.brand', '.edition', '.live-tag', '.vid-btn', '.line-badges'], { opacity: 0 });
+  gsap.set('.tagline',  { opacity: 0, y: 10 });
+  gsap.set('.cta-wrap', { opacity: 0 });
+  gsap.set('.metro-wrap', { opacity: 0 });
+
+  /* ── Reveal (race condition guard) ── */
+  var _started = false;
+  function reveal() {
+    if (_started) return;
+    _started = true;
+    _doReveal();
+  }
+
+  function _doReveal() {
+    var tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    tl
+      .to('.metro-wrap',   { opacity: 1, duration: 1.8, ease: 'power2.out' }, 0)
+      .to('.brand',        { opacity: 1, duration: .50 }, 0.18)
+      .to('.line-badges',  { opacity: 1, duration: .45 }, 0.26)
+      .to('.edition',      { opacity: 1, duration: .45 }, 0.30)
+      .to('.live-tag',     { opacity: 1, duration: .45 }, 0.36)
+      .to('.vid-btn',      { opacity: 1, duration: .42 }, 0.42)
+      .to('.phase-tag',    { opacity: 1, y: 0, duration: .60 }, 0.50)
+      .to('.tl-2', { clipPath: 'inset(0 0% 0 0)', duration: 1.05, ease: 'expo.inOut' }, 0.78)
+      .to('.tl-3', { clipPath: 'inset(0 0% 0 0)', duration: 1.05, ease: 'expo.inOut' }, 0.96)
+      .to('.rule',       { width: 155, duration: .80, ease: 'power2.inOut' }, 1.08)
+      .to('.tagline',    { opacity: 1, y: 0, duration: .65 }, 1.22)
+      .to('.cta-wrap',   { opacity: 1, duration: .52 }, 1.40);
+    anims.push(tl);
+
+    if (!reduced) {
+      var cam = gsap.timeline({ repeat: -1, yoyo: true, delay: 2.2 });
+      cam
+        .fromTo('.camera',
+          { xPercent: -0.7, yPercent:  0.30 },
+          { xPercent:  0.7, yPercent: -0.38, duration: 10 })
+        .to('.camera', { xPercent: -0.35, yPercent: 0.20, duration: 9 });
+      anims.push(cam);
+    }
+  }
+
+  if (document.readyState === 'complete') {
+    reveal();
+  } else {
+    window.addEventListener('load', reveal, { once: true });
+    setTimeout(reveal, 1800);
+  }
+
+  /* ══════════════════════════════════════════
+     METRO CANVAS — Orthographic 2D Route Map
+     Five lines + animated train dots
+     Pure JS math, zero external dependencies
+     ══════════════════════════════════════════ */
+  function initMetro() {
+    var canvas = document.getElementById('metro-canvas');
+    if (!canvas) return;
+    var ctx  = canvas.getContext('2d');
+    var SZ   = 360;
+    var dpr  = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width  = SZ * dpr;
+    canvas.height = SZ * dpr;
+    canvas.style.width  = SZ + 'px';
+    canvas.style.height = SZ + 'px';
+    ctx.scale(dpr, dpr);
+
+    /* ── Line definitions (points in 0–SZ space) ── */
+    var L = SZ;
+    var LINES = [
+      /* Red — 淡水信義線: vertical */
+      {
+        color: '#E8453C',
+        pts: [ [L*.48, L*.04], [L*.48, L*.96] ],
+        stPct: [.12, .26, .42, .58, .74, .88],
+        trains: [
+          { t: .15, spd: .00080, dir:  1 },
+          { t: .65, spd: .00065, dir: -1 }
+        ]
+      },
+      /* Green — 松山新店線: horizontal */
+      {
+        color: '#00C4A7',
+        pts: [ [L*.04, L*.50], [L*.96, L*.50] ],
+        stPct: [.10, .24, .40, .56, .72, .88],
+        trains: [
+          { t: .10, spd: .00075, dir:  1 },
+          { t: .62, spd: .00058, dir: -1 }
+        ]
+      },
+      /* Orange — 中和新蘆線: diagonal with bend */
+      {
+        color: '#F5A623',
+        pts: [ [L*.08, L*.08], [L*.52, L*.50], [L*.94, L*.92] ],
+        stPct: [.10, .30, .52, .74, .90],
+        trains: [
+          { t: .08, spd: .00068, dir:  1 },
+          { t: .58, spd: .00052, dir: -1 }
+        ]
+      },
+      /* Blue — 板南線: angled cross */
+      {
+        color: '#4A9FE0',
+        pts: [ [L*.04, L*.80], [L*.48, L*.50], [L*.94, L*.18] ],
+        stPct: [.12, .34, .56, .78, .92],
+        trains: [
+          { t: .20, spd: .00072, dir:  1 },
+          { t: .70, spd: .00055, dir: -1 }
+        ]
+      },
+      /* Brown — 文湖線: L-path upper right */
+      {
+        color: '#C49A6C',
+        pts: [ [L*.20, L*.06], [L*.84, L*.06], [L*.94, L*.30], [L*.94, L*.80] ],
+        stPct: [.10, .32, .56, .74, .90],
+        trains: [
+          { t: .12, spd: .00060, dir:  1 },
+          { t: .66, spd: .00048, dir: -1 }
+        ]
+      }
+    ];
+
+    /* ── Lerp along polyline ── */
+    function ptOnPath(pts, t) {
+      var segs = [], total = 0, i, dx, dy, len;
+      for (i = 0; i < pts.length - 1; i++) {
+        dx = pts[i+1][0] - pts[i][0];
+        dy = pts[i+1][1] - pts[i][1];
+        len = Math.sqrt(dx*dx + dy*dy);
+        segs.push(len); total += len;
+      }
+      var target = t * total, acc = 0, j, loc;
+      for (j = 0; j < segs.length; j++) {
+        if (acc + segs[j] >= target) {
+          loc = (target - acc) / segs[j];
+          return [
+            pts[j][0] + (pts[j+1][0] - pts[j][0]) * loc,
+            pts[j][1] + (pts[j+1][1] - pts[j][1]) * loc
+          ];
+        }
+        acc += segs[j];
+      }
+      return pts[pts.length - 1].slice();
+    }
+
+    /* ── Draw line (partial draw-in support) ── */
+    function drawLine(pts, color, alpha, progress) {
+      if (pts.length < 2) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth   = 2.2;
+      ctx.lineCap     = 'round';
+      ctx.lineJoin    = 'round';
+
+      if (progress >= 1) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (var k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+        ctx.stroke();
+      } else {
+        /* Partial: compute partial endpoint */
+        var segs2 = [], tot2 = 0, i2, dx2, dy2, l2;
+        for (i2 = 0; i2 < pts.length - 1; i2++) {
+          dx2 = pts[i2+1][0]-pts[i2][0]; dy2 = pts[i2+1][1]-pts[i2][1];
+          l2 = Math.sqrt(dx2*dx2+dy2*dy2); segs2.push(l2); tot2 += l2;
+        }
+        var tgt = progress * tot2, acc2 = 0, j2;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (j2 = 0; j2 < segs2.length; j2++) {
+          if (acc2 + segs2[j2] >= tgt) {
+            var loc2 = (tgt - acc2) / segs2[j2];
+            ctx.lineTo(
+              pts[j2][0] + (pts[j2+1][0]-pts[j2][0]) * loc2,
+              pts[j2][1] + (pts[j2+1][1]-pts[j2][1]) * loc2
+            );
+            break;
+          }
+          acc2 += segs2[j2];
+          ctx.lineTo(pts[j2+1][0], pts[j2+1][1]);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /* ── Draw station ── */
+    function drawStation(x, y, color) {
+      ctx.save();
+      /* outer ring */
+      ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI*2);
+      ctx.strokeStyle = color; ctx.globalAlpha = .22; ctx.lineWidth = 1.8; ctx.stroke();
+      /* inner fill */
+      ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI*2);
+      ctx.fillStyle = color; ctx.globalAlpha = .80; ctx.fill();
+      ctx.restore();
+    }
+
+    /* ── Draw train dot with glow ── */
+    function drawTrain(x, y, color) {
+      ctx.save();
+      /* glow halo */
+      var g = ctx.createRadialGradient(x, y, 0, x, y, 11);
+      g.addColorStop(0, color + 'cc');
+      g.addColorStop(1, color + '00');
+      ctx.fillStyle = g; ctx.globalAlpha = .70;
+      ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI*2); ctx.fill();
+      /* bright core */
+      ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI*2);
+      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = .95; ctx.fill();
+      ctx.restore();
+    }
+
+    /* draw-in animation (0→1 in ~1.8s) */
+    var drawIn = 0;
+    var lastT  = 0;
+
+    function render(now) {
+      var dt = now - lastT; lastT = now;
+      if (dt > 100) dt = 16;
+      ctx.clearRect(0, 0, SZ, SZ);
+
+      /* draw-in progress */
+      if (drawIn < 1) drawIn = Math.min(1, drawIn + dt / 1600);
+
+      /* subtle grid */
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0,196,167,.05)';
+      ctx.lineWidth = .8;
+      var step = SZ / 8, g2;
+      for (g2 = 0; g2 <= SZ; g2 += step) {
+        ctx.beginPath(); ctx.moveTo(g2, 0); ctx.lineTo(g2, SZ); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, g2); ctx.lineTo(SZ, g2); ctx.stroke();
+      }
+      ctx.restore();
+
+      /* Each line */
+      LINES.forEach(function (ln) {
+        drawLine(ln.pts, ln.color, 0.68, drawIn);
+
+        /* stations appear after line is partially drawn */
+        if (drawIn > 0.08) {
+          ln.stPct.forEach(function (pct) {
+            var p = ptOnPath(ln.pts, pct);
+            drawStation(p[0], p[1], ln.color);
+          });
+        }
+
+        /* trains move after draw-in is 50% */
+        if (drawIn > 0.5) {
+          ln.trains.forEach(function (tr) {
+            tr.t += tr.spd * dt * tr.dir;
+            if (tr.t > 0.97) { tr.t = 0.97; tr.dir = -1; }
+            if (tr.t < 0.03) { tr.t = 0.03; tr.dir =  1; }
+            var p2 = ptOnPath(ln.pts, tr.t);
+            drawTrain(p2[0], p2[1], ln.color);
+          });
+        }
+      });
+
+      /* Corner frame decorations */
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0,196,167,.40)';
+      ctx.lineWidth = 1.5;
+      var C = 14;
+      function corner(ax, ay, bx, by, cx2, cy2) {
+        ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.lineTo(cx2,cy2); ctx.stroke();
+      }
+      corner(0, C, 0, 0, C, 0);
+      corner(SZ-C, 0, SZ, 0, SZ, C);
+      corner(0, SZ-C, 0, SZ, C, SZ);
+      corner(SZ-C, SZ, SZ, SZ, SZ, SZ-C);
+      ctx.restore();
+
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+  }
+
+}());
+</script>
+</body>
+</html>
